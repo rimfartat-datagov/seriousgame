@@ -8,10 +8,10 @@ and make twelve decisions across the DAMA-DMBOK knowledge areas. A live board tr
 trust, compliance, speed, budget and AI readiness against rival companies, and a debrief explains
 the lesson behind every choice.
 
-- `site/` – the game (static, no build step) and `config.js`
+- `index.html` and `config.js` – the game (static, no build step)
 - `supabase/schema.sql` – leaderboard and email opt-in tables, with row-level security
 - `supabase/functions/send-results` – edge function that emails a player their results (via Resend)
-- `.github/workflows/pages.yml` – deploys `site/` to GitHub Pages on every push to `main`
+- `.github/workflows/pages.yml` – deploys the game to GitHub Pages on every push to `main`
 - `v1.py` – the first version, a Streamlit quiz prototype (`pip install -r requirements.txt && streamlit run v1.py`)
 
 ## Product design
@@ -43,8 +43,8 @@ for result emails.
 
 ## 1. Publish the game (GitHub Pages)
 
-1. Repository **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-2. Push to `main` (or run the workflow by hand). The game goes live at
+1. Repository **Settings → Pages → Source: Deploy from a branch, `main`, `/ (root)`** (or GitHub Actions; both work).
+2. Push to `main`. The game goes live at
    `https://<your-user>.github.io/<repo>/`.
 
 The game works straight away. Until step 2 is done, the leaderboard is per device only.
@@ -53,7 +53,7 @@ The game works straight away. Until step 2 is done, the leaderboard is per devic
 
 1. Create a project at supabase.com.
 2. In **SQL editor**, run `supabase/schema.sql`.
-3. In **Project settings → API**, copy the project URL and the `anon` public key into `site/config.js`, then push.
+3. In **Project settings → API**, copy the project URL and the `anon` public key into `config.js`, then push.
 
 Names and scores are public; emails are stored in a separate table that only the edge function can read.
 
