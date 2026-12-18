@@ -5,6 +5,8 @@ window.DATA_OFFICE_CONFIG = {
   // Google Sheets leaderboard: paste the web app URL from google-sheets/Code.gs (ends in /exec).
   sheetsUrl: "",
   // Or Supabase:
-  supabaseUrl: "",
-  supabaseAnonKey: ""
+  supabaseUrl: "https://bycjonjqbprrlwftqmsr.supabase.co",
+  supabaseAnonKey: "sb_publishable_liS-J3Zh1BwffWDNQ1dZug_QDFx54hZ",
+  // Set to true once the send-results edge function and Resend are deployed.
+  emailEnabled: false
 };

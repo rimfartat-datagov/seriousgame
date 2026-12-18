@@ -530,7 +530,7 @@ const CFG=window.DATA_OFFICE_CONFIG||{};
 const SHEET=(CFG.sheetsUrl||'').trim();
 const ONLINE=!!(CFG.supabaseUrl&&CFG.supabaseAnonKey);
 const SHARED=ONLINE||!!SHEET;
-const sb=(path,opt={})=>fetch(CFG.supabaseUrl.replace(/\/$/,'')+path,{...opt,headers:{apikey:CFG.supabaseAnonKey,Authorization:'Bearer '+CFG.supabaseAnonKey,'Content-Type':'application/json',...(opt.headers||{})}});
+const sb=(path,opt={})=>fetch(CFG.supabaseUrl.replace(/\/$/,'')+path,{...opt,headers:{apikey:CFG.supabaseAnonKey,...(/^eyJ/.test(CFG.supabaseAnonKey)?{Authorization:'Bearer '+CFG.supabaseAnonKey}:{}),'Content-Type':'application/json',...(opt.headers||{})}});
 const LKEY='dgo-board';
 const localRows=()=>{try{return JSON.parse(localStorage.getItem(LKEY)||'[]')}catch(e){return[]}};
 let myId=null;
@@ -552,6 +552,7 @@ async function renderBoard(el,note){
 $('lbBtn').onclick=()=>{$('lobby').classList.add('hide');$('lbp').classList.remove('hide');renderBoard($('lbList'),$('lbpNote'))};
 $('lbClose').onclick=()=>{$('lbp').classList.add('hide');$('lobby').classList.remove('hide')};
 try{$('nick').value=localStorage.getItem('dgo-nick')||''}catch(e){}
+if(ONLINE&&!SHEET&&!CFG.emailEnabled)for(const el of[$('mail'),$('mail').previousElementSibling,$('optin').closest('label')])el.classList.add('hide');
 $('mail').addEventListener('input',()=>{if($('mail').value.trim())$('optin').checked=true});
 function msg(t,cls){$('smsg').textContent=t;$('smsg').className=cls||''}
 $('sf').addEventListener('submit',async e=>{
