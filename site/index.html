@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Data office: the data governance game</title>
+<meta name="claude:search" content="A five-minute 3D serious game about data governance, set in a comic-style Dubai office at dusk with palms, a reflecting pool and a spire skyline. Players pick a suited persona such as a Chief Data Officer or Data Steward, walk an avatar through three connected office rooms (foundations, platform, value lab) and make twelve decisions across the DAMA-DMBOK knowledge areas while a live board tracks quality, trust, compliance, speed, budget and AI readiness against rival companies. A debrief shows area health, results by room and the lesson behind each choice. Similar to a business simulation or tabletop governance workshop.">
+<meta name="description" content="Data office: a five-minute 3D serious game about data governance. Pick a persona, make 12 decisions across the DAMA-DMBOK areas, and climb the leaderboard.">
+<meta property="og:title" content="Data office: the data governance game">
+<meta property="og:description" content="Five minutes, three rooms, twelve decisions. Can you turn a data-chaotic company AI-native?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b1f5c;--ink:#fff6e8;--soft:#dcd3f2;--lime:#ffd27a;--acc:#ffb547;--bad:#ff6f59;--mid:#f2b84b;--ok:#57d9a3;--panel:rgba(27,31,92,.86);--line:rgba(255,226,190,.2)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,236,210,.06)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" style="position:fixed;inset:0;width:100%;height:100%;display:block"></canvas>
+
+<style>
+#hud{position:fixed;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;padding:10px 14px;background:linear-gradient(var(--panel),transparent);z-index:5;flex-wrap:wrap}
+#hud .t{font:700 28px "Inter Tight";min-width:70px;font-variant-numeric:tabular-nums}
+#hud .pill{padding:4px 10px;border-radius:99px;background:rgba(255,236,210,.1);font-size:14px;white-space:nowrap}
+#hud .idx b{font:700 20px "Inter Tight";color:var(--acc)}
+#hud .sp{flex:1}
+#board{position:fixed;right:12px;top:64px;width:280px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;z-index:4;backdrop-filter:blur(6px)}
+#board h3{font-size:15px;margin:2px 0 8px;color:var(--soft)}
+.k{display:grid;grid-template-columns:96px 1fr 30px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.k i{display:block;height:7px;border-radius:4px;background:rgba(255,236,210,.12);overflow:hidden}
+.k i u{display:block;height:100%;width:0;background:var(--acc);transition:background .3s}
+.k em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.r{display:flex;justify-content:space-between;font-size:13px;padding:5px 8px;border-radius:8px}
+.r.me{background:rgba(255,181,71,.18);color:var(--acc);font-weight:600}
+#rv summary{cursor:pointer;color:var(--soft);font-size:14px;margin-top:8px}
+@media(max-width:899px){#board{left:8px;right:8px;width:auto;top:58px;padding:8px 10px}#board h3{display:none}#kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 10px}.k{grid-template-columns:1fr 26px;gap:2px 4px;margin:2px 0;font-size:12px}.k i{grid-column:1/3;grid-row:2;height:5px}#hud .t{font-size:24px}#hud .pill{font-size:13px;padding:3px 8px}#rank{display:none!important}}
+</style>
+<header id="hud" class="hide">
+<span class="t" id="clock">5:00</span>
+<span class="pill idx">Index <b id="idx">0</b></span>
+<span class="pill" id="stage">Data chaos</span>
+<span class="sp"></span>
+<span class="pill" id="prog">Room 1/3</span>
+<span class="pill" id="rank">Rank –</span>
+</header>
+<aside id="board" class="hide">
+<h3>Your company, live</h3>
+<div id="kp"></div>
+<details id="rv"><summary id="lsum">League table</summary><div id="rivals"></div></details>
+</aside>
+
+<style>
+#feed{position:fixed;left:12px;top:70px;z-index:6;display:grid;gap:6px;width:min(320px,calc(100vw - 24px));pointer-events:none}
+#feed div{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--acc);padding:8px 10px;border-radius:8px;font-size:13px;animation:fi .3s ease}
+#feed div.bad{border-left-color:var(--bad)}
+@keyframes fi{from{opacity:0;transform:translateY(-6px)}}
+@media(max-width:899px){#feed{top:auto;bottom:52vh;left:8px}}
+.sheet{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(560px,calc(100vw - 16px));background:#fff8ee;color:#1b1f5c;border-radius:16px;padding:14px 16px 16px;z-index:7;box-shadow:0 18px 50px rgba(0,0,0,.45);animation:up .35s ease}
+@keyframes up{from{opacity:0;transform:translate(-50%,16px)}}
+.sheet .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;color:#2a2f86}
+.sheet h2{font-size:21px;margin:8px 0 12px;color:#1b1f5c}
+.bar{height:5px;background:#efe2cf;border-radius:3px;overflow:hidden;margin-top:6px}
+.bar u{display:block;height:100%;background:#2a2f86;width:100%}
+#opts{display:grid;gap:8px}
+#opts button{text-align:left;background:#fff;border:1.5px solid #e9d8c0;color:#1b1f5c;padding:10px 12px;font-size:15px;display:flex;gap:10px;align-items:center}
+#opts button:hover{border-color:#2a2f86;background:#fff0d8}
+kbd{font:600 12px Inter;background:#2a2f86;color:#ffd27a;border-radius:6px;padding:2px 7px}
+#sec h2{font-size:28px;margin:4px 0 6px}
+#sec p{margin:0 0 10px;color:#4a4f8c}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chips span{background:#f6e6cf;color:#2a2f86;border-radius:99px;padding:4px 10px;font-size:13px;font-weight:500}
+#secGo{background:#2a2f86;color:#ffd27a;border:0;font-weight:700;padding:10px 22px}
+</style>
+<div id="feed"></div>
+<section id="sec" class="sheet hide">
+<div class="top"><span id="sNum">Room 1 of 3</span><span id="sAuto"></span></div>
+<h2 id="sName">Foundations</h2>
+<p id="sSub"></p>
+<div class="chips" id="sChips"></div>
+<button id="secGo">Start this room</button>
+</section>
+<section id="card" class="sheet hide" aria-live="polite">
+<div class="top"><span id="carea">Area</span><span id="ctime">20s</span></div>
+<div class="bar"><u id="cbar"></u></div>
+<h2 id="csit">Situation</h2>
+<div id="opts"></div>
+</section>
+
+<style>
+.scr{position:fixed;inset:0;z-index:10;overflow:auto;background:linear-gradient(180deg,rgba(40,46,130,.94),rgba(27,31,92,.96));padding:max(24px,env(safe-area-inset-top)) 16px 32px}
+.wrap{max-width:1000px;margin:0 auto}
+.scr h1{font-size:clamp(40px,7vw,64px);color:var(--lime)}
+.lead{font-size:18px;color:var(--soft);max-width:62ch;margin:12px 0 6px}
+.note{font-size:13px;color:var(--soft);opacity:.85}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin:22px 0}
+.roles button{text-align:left;padding:14px}
+.roles button b{display:block;font:700 18px "Inter Tight";margin-bottom:4px}
+.roles button span{font-size:13px;color:var(--soft)}
+.roles button[aria-pressed=true]{border:2px solid var(--acc);background:rgba(255,181,71,.14)}
+#brief{background:rgba(255,236,210,.06);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:18px}
+#brief h3{font-size:22px;color:var(--acc);margin-bottom:8px}
+#brief ul{margin:6px 0 0;padding-left:20px}
+.go{background:var(--acc);color:#1b1f5c;border:0;font-weight:700;padding:12px 26px;font-size:17px}
+.rooms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font-size:13px;gap:10px;margin:16px 0 6px}
+@media(max-width:640px){.rooms{grid-template-columns:minmax(0,1fr)}}
+.rooms div{border-top:3px solid var(--acc);padding-top:8px;font-size:14px;color:var(--soft)}
+.rooms b{display:block;color:var(--ink);font:700 18px "Inter Tight"}
+</style>
+<style>
+#lobby{background:linear-gradient(90deg,rgba(27,31,92,.95) 0,rgba(27,31,92,.9) 44%,rgba(27,31,92,0) 60%)}
+.lp{max-width:560px}
+.pick{font-size:20px;margin:22px 0 0}
+.roles{grid-template-columns:repeat(2,minmax(0,1fr))!important;margin:12px 0 16px!important}
+.roles button{display:grid;grid-template-columns:34px 1fr;column-gap:10px;align-items:center}
+.roles i{grid-row:1/3;width:34px;height:34px;border-radius:50%;border:4px solid}
+.roles b{font-size:16px!important;margin:0!important}
+#brief .who{color:var(--soft);font-size:14px;margin:-4px 0 8px}
+#brief .qt{font-style:italic;margin:0 0 8px}
+@media(max-width:899px){#lobby{background:none;padding-bottom:0}.lp{margin:44vh -16px 0;padding:20px 16px 32px;background:rgba(27,31,92,.97);border-radius:18px 18px 0 0;min-height:56vh}}
+</style>
+<section id="lobby" class="scr">
+<div class="lp">
+<h1>Data office</h1>
+<p class="lead">Five minutes, three rooms, twelve decisions. Walk through a Dubai office at dusk and turn a data-chaotic company into an AI-driven one, while rivals race you.</p>
+<div class="rooms">
+<div><b>1 · Foundations</b>Strategy, governance, metadata, privacy</div>
+<div><b>2 · Platform floor</b>Architecture, modeling, operations, integration</div>
+<div><b>3 · Value lab</b>Data quality, master data, BI, AI</div>
+</div>
+<p class="note">20 seconds per call. Every option costs something, and shortcuts come back as incidents.</p>
+<h3 class="pick">Choose your persona</h3>
+<div class="roles" id="roles"></div>
+<div id="brief"></div>
+<div class="btns" style="margin-top:0"><button class="go" id="start">Enter the office</button><button id="lbBtn">Leaderboard</button></div>
+<p class="note" style="margin-top:16px">Fictional personas, company and rivals. Scenarios are inspired by the DAMA-DMBOK knowledge areas. If you join the leaderboard, your display name and score are public; an email, if you give one, is only used to send your results.</p>
+</div>
+</section>
+
+<style>
+#end h1{font-size:clamp(34px,6vw,56px)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:18px 0}
+.sum div{border-top:2px solid var(--acc);padding-top:6px;font-size:13px;color:var(--soft)}
+.sum b{display:block;font:700 30px "Inter Tight";color:var(--ink)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.ah{display:grid;grid-template-columns:150px 1fr 30px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.ah i{height:8px;border-radius:4px;background:rgba(255,236,210,.12);overflow:hidden}
+.ah i u{display:block;height:100%}
+.sr{display:flex;justify-content:space-between;font-size:15px;padding:8px 0;border-bottom:1px solid var(--line)}
+.lg{border-bottom:1px solid var(--line);padding:10px 0;font-size:14px}
+.lg .a{font-size:12px;color:var(--soft)}
+.lg .c{font-weight:600;margin:2px 0}
+.lg .w{color:var(--soft)}
+.lg .d{float:right;font-weight:700;font-variant-numeric:tabular-nums}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.btns button{padding:10px 18px}
+</style>
+<section id="end" class="scr hide">
+<div class="wrap">
+<p class="note" id="eRole"></p>
+<h1 id="eTitle">Result</h1>
+<p class="lead" id="eLead"></p>
+<div class="sum" id="eSum"></div>
+<div class="cols">
+<div>
+<h3 style="font-size:20px;margin-bottom:6px">Result by room</h3><div id="eSec" style="margin-bottom:22px"></div>
+<h3 style="font-size:20px;margin-bottom:10px">Health by DAMA area</h3><div id="eAreas"></div>
+</div>
+<div><h3 style="font-size:20px;margin-bottom:4px">Your decisions and the lesson</h3><div id="eLog"></div></div>
+</div>
+<div class="cols" style="margin-top:28px">
+<form id="sf" class="savebox" novalidate>
+<h3>Join the leaderboard</h3>
+<label for="nick">Display name</label><input id="nick" maxlength="24" autocomplete="nickname" placeholder="Souf the steward">
+<label for="mail">Email (optional)</label><input id="mail" type="email" autocomplete="email" placeholder="name@company.com">
+<label class="ck"><input type="checkbox" id="optin"> <span>Email me my results. Your email is used only to send this result. It is never shown on the leaderboard.</span></label>
+<button class="go" type="submit" id="sbtn">Save my score</button>
+<p id="smsg" role="status"></p>
+</form>
+<div><h3 style="font-size:20px;margin-bottom:6px">Top players</h3><p class="note" id="lbNote"></p><div id="lbEnd"></div></div>
+</div>
+<div class="btns"><button class="go" id="again">Play again</button><button id="change">Change role</button></div>
+</div>
+</section>
+
+<style>
+.savebox{background:rgba(255,236,210,.06);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:6px}
+.savebox h3{font-size:20px;margin-bottom:4px}
+.savebox label{font-size:14px;color:var(--soft)}
+.savebox input[type=email],.savebox input:not([type]){font:16px Inter,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);padding:0 12px}
+.savebox input:focus-visible{outline:2px solid var(--acc)}
+.ck{display:flex;gap:10px;align-items:flex-start;margin:6px 0}
+.ck input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--acc)}
+.savebox .go{justify-self:start;margin-top:6px}
+#smsg{margin:4px 0 0;font-size:14px;min-height:1.4em}
+#smsg.err{color:var(--bad)}#smsg.ok{color:var(--ok)}
+.lbr{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);font-size:14px;align-items:center}
+.lbr small{display:block;color:var(--soft);font-size:12px}
+.lbr b{font:700 18px "Inter Tight"}
+.lbr.me{background:rgba(255,181,71,.18);border-radius:8px}
+#lbp .wrap{max-width:640px}
+</style>
+<section id="lbp" class="scr hide" aria-label="Leaderboard"><div class="wrap">
+<h1 style="font-size:clamp(34px,6vw,52px)">Leaderboard</h1>
+<p class="note" id="lbpNote"></p>
+<div id="lbList" style="margin:16px 0"></div>
+<button class="go" id="lbClose">Back</button>
+</div></section>
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const AREAS={gov:'Governance & strategy',arch:'Architecture',model:'Modeling & design',ops:'Storage & operations',sec:'Security & privacy',integ:'Integration',doc:'Documents & content',mdm:'Master & reference data',bi:'Warehousing & BI',meta:'Metadata',dq:'Data quality',ai:'AI & ML'};
+const SECTIONS=[
+{n:'Foundations',sub:'Set direction and the rules of the game: who decides, who owns, what is protected.',areas:['gov','meta','sec','doc']},
+{n:'Platform floor',sub:'Build the plumbing: architecture, models, pipelines and integration.',areas:['arch','model','ops','integ']},
+{n:'Value lab',sub:'Turn data into value: quality, master data, BI and AI at scale.',areas:['dq','mdm','bi','ai']}];
+const AK=SECTIONS.flatMap(s=>s.areas);
+const K=[['q','Quality'],['t','Trust'],['c','Compliance'],['s','Speed'],['b','Budget'],['a','AI readiness']];
+const W={q:.2,t:.2,c:.15,s:.15,b:.1,a:.2};
+const START={q:40,t:40,c:50,s:50,b:70,a:20};
+const GAME=300,DEC=20;
+
+const ROLES=[
+{id:'cdo',pn:'Layla Haddad',q:'Data is a business asset; I fund it like one.',look:{suit:'#2b2e3b',tie:'#d9a441',skin:'#c99a74',hair:'#2a1b14',style:'bun'},n:'Chief Data Officer',ic:'Strategy, funding, value',areas:['gov','bi','ai'],resp:['Set the data strategy and secure funding','Sponsor the governance operating model','Tie every data initiative to business value']},
+{id:'gl',pn:'Omar Khalil',q:'Clear rules, clear owners, no surprises for the regulator.',look:{suit:'#1f2a5c',tie:'#8e2b3a',skin:'#b98762',hair:'#1a1411',style:'short',beard:1},n:'Governance Lead',ic:'Policy, metadata, privacy',areas:['gov','meta','sec','doc'],resp:['Run the governance council and policies','Make data findable with catalog and lineage','Keep the company compliant with privacy rules']},
+{id:'arch',pn:'Priya Nair',q:'Design it once, design it to scale.',look:{suit:'#4a5677',tie:'#2fa39a',skin:'#9a6a4a',hair:'#120c0a',style:'long'},n:'Data Architect',ic:'Platform, models, flows',areas:['arch','model','integ','ops'],resp:['Own the target data architecture','Standardise models and integration patterns','Keep pipelines reliable and costs under control']},
+{id:'stew',pn:'Marc Dubois',q:'Fix it at the source, and name who owns it.',look:{suit:'#5a5f6b',tie:'#3f8f5a',skin:'#e9c3a5',hair:'#7a5232',style:'short',glasses:1},n:'Data Steward',ic:'Quality, master data',areas:['dq','mdm','meta','doc'],resp:['Define and enforce quality rules','Own critical master and reference data','Maintain business definitions in the glossary']},
+{id:'ail',pn:'Aisha Rahman',q:'A model nobody uses is a hobby. Ship value.',look:{suit:'#16171d',tie:'#8a63d2',skin:'#d2a27f',style:'hijab',hijab:'#4b3a78'},n:'AI & Analytics Lead',ic:'BI, models, adoption',areas:['ai','bi','dq','integ'],resp:['Deliver trusted dashboards and models','Scale AI safely on governed data','Drive adoption in business workflows']}];
+
+const O=(l,fx,why,late)=>({l,fx,why,late});
+const D=[
+{a:'gov',s:'The board wants a data strategy within two weeks.',o:[
+O('Adapt a consultancy template',{s:6,b:-3,t:-4},'Generic strategies rarely win business buy-in.',[30,'Strategy ignored by business units',{t:-5}]),
+O('Co-write it around 5 business use cases',{t:9,a:4,s:-3,b:-3},'Anchor strategy in outcomes the business already wants.'),
+O('Ask for 6 months to assess maturity',{c:3,s:-8,t:-4},'Assessment without visible action kills momentum.')]},
+{a:'gov',s:'Nobody owns customer data. Who should?',o:[
+O('IT owns all the data',{s:3,t:-5,q:-3},'IT can be custodian; accountability belongs to the business.',[35,'Ownership dispute blocks a CRM fix',{q:-5,s:-3}]),
+O('Named business owners per domain, with a RACI',{t:8,q:5,c:5,s:-2,b:-2},'Clear ownership is the backbone of governance.'),
+O('Build a 20-person central data team',{c:4,q:3,b:-12,s:-4},'Centralising everything is slow and expensive.')]},
+{a:'gov',s:'Attendance at the data governance council is collapsing.',o:[
+O('Cancel it and decide by email',{s:4,t:-6,c:-4},'Without a forum, decisions fragment and stall.'),
+O('Cut it to 30 minutes of decisions and KPIs',{t:6,c:4,s:2,b:-1},'Councils survive when they decide things, not just discuss.'),
+O('Make attendance mandatory by CEO memo',{c:3,t:-3,s:-2},'Forced attendance buys presence, not engagement.')]},
+{a:'gov',s:'Business units refuse to share their data.',o:[
+O('Data products with SLAs and a sharing agreement',{t:7,a:6,c:3,b:-3,s:-1},'Sharing scales when producers get clear terms and credit.'),
+O('Escalate to the CEO for an order',{s:3,t:-5},'Mandates without incentives breed quiet resistance.'),
+O('Copy the data quietly through a back door',{s:5,c:-9,t:-4},'Ungoverned copies are a compliance time bomb.',[25,'Audit finds untracked copies of HR data',{c:-6,t:-3}])]},
+{a:'gov',s:'Staff don\u2019t understand the data policies.',o:[
+O('Role-based data literacy programme',{t:6,q:3,a:4,b:-4},'Literacy turns policy into everyday behaviour.'),
+O('Email the 60-page policy PDF',{c:2,t:-3},'Publishing a policy is not the same as adopting it.'),
+O('Skip training this year to save budget',{b:3,q:-3,c:-3},'Untrained users recreate the problems you fixed.')]},
+{a:'arch',s:'Every department runs its own data stack.',o:[
+O('Mandate one platform for everyone, now',{c:4,s:-6,b:-10,q:3},'Big-bang migrations overrun.',[30,'Platform migration overruns its budget',{b:-5,t:-3}]),
+O('Target architecture, migrate by business value',{q:4,a:6,b:-5,s:-1,t:3},'Sequence the architecture by value, not by technology.'),
+O('Leave it and integrate through exports',{s:3,q:-5,a:-4},'Silos compound; every export becomes a dependency.',[30,'Spreadsheet sprawl breaks month-end close',{q:-6,t:-4}])]},
+{a:'arch',s:'A vendor pitches a \u201clakehouse in a box\u201d.',o:[
+O('Sign the 5-year deal today',{s:4,b:-12,a:4},'Lock-in before requirements is an expensive bet.'),
+O('Six-week proof of value on two use cases',{a:5,t:3,b:-3,s:-2},'Prove value on real use cases before committing.'),
+O('Build everything in-house instead',{b:-6,s:-7,a:3},'Building commodity platforms burns scarce talent.')]},
+{a:'model',s:'Every report defines \u201cactive customer\u201d differently.',o:[
+O('Let each team keep its own definition',{s:3,t:-7,q:-4},'Conflicting definitions destroy trust in numbers.'),
+O('One glossary term, with an owner and a formula',{t:8,q:5,s:-2,b:-1},'A governed glossary is cheap and pays back quickly.'),
+O('Rebuild everything as one enterprise model',{q:6,s:-9,b:-8},'Boil-the-ocean modelling rarely finishes.')]},
+{a:'model',s:'Engineers ship tables without documentation.',o:[
+O('Data contracts with schema checks in CI',{q:7,c:3,a:3,s:-2,b:-2},'Contracts shift quality left, to the producer.'),
+O('A quarterly documentation sprint',{q:2,s:-2,b:-1},'Docs written after the fact go stale fast.'),
+O('Accept it; speed matters more',{s:5,q:-4,t:-3},'Undocumented change breaks consumers silently.',[25,'Schema change takes down 3 dashboards',{t:-6,q:-4}])]},
+{a:'ops',s:'Nightly pipelines fail twice a week.',o:[
+O('Monitoring, SLAs and an on-call rota',{q:5,t:5,b:-4,s:2},'Observability makes reliability measurable.'),
+O('Rerun them by hand every morning',{b:-1,t:-4,s:-3},'Heroics hide the problem and exhaust the team.'),
+O('Rewrite every pipeline in a new tool',{s:-8,b:-8,q:4},'Rewrites trade known bugs for unknown ones.')]},
+{a:'ops',s:'Storage costs rose 40% in a year.',o:[
+O('Retention policy and tiering by data class',{b:8,c:5,s:-1},'Lifecycle management cuts cost and risk together.'),
+O('Delete everything older than a year',{b:10,c:-6,a:-5},'Deleting without classification breaks legal holds.',[30,'Auditor asks for records you deleted',{c:-8,t:-3}]),
+O('Ask finance for more budget',{b:-6,s:1},'Paying more treats the symptom, not the cause.')]},
+{a:'sec',s:'Analysts want raw customer data to train a model.',o:[
+O('Grant full access; it\u2019s urgent',{s:6,a:3,c:-10},'Least privilege exists for exactly this moment.',[22,'Privacy incident: personal data in a shared notebook',{c:-10,t:-8,b:-4}]),
+O('Masked data through an approved access request',{c:6,a:4,s:-2,b:-1},'Masking and approvals let you say yes safely.'),
+O('Refuse all access',{c:4,s:-6,a:-6,t:-3},'Blanket refusals push people to workarounds.')]},
+{a:'sec',s:'A new data protection law applies from next quarter.',o:[
+O('Classify data and map processing activities',{c:9,t:3,b:-4,s:-2},'You can only protect data you have classified.'),
+O('Leave it to Legal',{c:-4,s:2},'Compliance needs data teams, not just lawyers.',[30,'Regulator finds no record of processing',{c:-9,b:-5}]),
+O('Freeze all new data projects',{c:5,s:-9,a:-5},'Freezing delivery is the costliest kind of compliance.')]},
+{a:'sec',s:'Access rights are tracked in spreadsheets.',o:[
+O('Automate policies from classification tags',{c:7,s:3,b:-4},'Policy-as-code scales where spreadsheets fail.'),
+O('A manual review every quarter',{c:2,b:-2,s:-1},'Periodic reviews leave long windows of exposure.'),
+O('Give admins wider rights to save time',{s:4,c:-8},'Over-privileged admins are the classic breach path.',[28,'Excess admin rights flagged in a pen test',{c:-6}])]},
+{a:'integ',s:'Sales and finance disagree on revenue.',o:[
+O('Point-to-point scripts between systems',{s:4,q:-3},'Point-to-point integration becomes spaghetti.',[25,'An integration script fails silently',{q:-6,t:-4}]),
+O('Shared integration layer with APIs and events',{q:5,a:5,s:-2,b:-5},'A shared layer gives one version of the flow.'),
+O('Reconcile by hand every month',{q:2,s:-4,b:-2},'Manual reconciliation never scales.')]},
+{a:'integ',s:'Partners want real-time order data from your systems.',o:[
+O('Publish a governed API with usage terms',{t:6,a:4,c:3,b:-4},'Governed interfaces make sharing safe and repeatable.'),
+O('Send them a nightly CSV by email',{s:3,c:-5,q:-2},'Email extracts leak and go stale.',[25,'A partner forwards the CSV to a third party',{c:-7,t:-3}]),
+O('Decline until the platform is rebuilt',{t:-5,a:-3},'Waiting for perfect infrastructure forfeits value.')]},
+{a:'doc',s:'Contracts and policies sit in nine shared drives.',o:[
+O('Content repository with retention and tags',{c:6,a:4,b:-4,q:2},'Governed content is also the best fuel for GenAI.'),
+O('Let an AI index everything as it is',{a:5,s:3,c:-7},'AI amplifies whatever permissions mess exists.',[25,'Chatbot reveals a confidential contract clause',{c:-8,t:-6}]),
+O('Ask teams to tidy their folders',{q:1,t:-1},'Requests without ownership change nothing.')]},
+{a:'mdm',s:'Duplicate customers are skewing churn reports.',o:[
+O('Patch the dashboard query',{s:4,q:-2},'Fixing downstream leaves every other consumer broken.',[25,'Duplicates reappear in a CRM campaign',{q:-5,t:-4}]),
+O('Fix at source: match rules and a data owner',{q:8,t:5,s:-2,b:-3},'Fix quality where data is created.'),
+O('Launch a 2-year MDM programme',{q:5,b:-11,s:-6},'Start MDM with one painful domain, not a mega-programme.')]},
+{a:'mdm',s:'Country and currency codes differ across systems.',o:[
+O('One governed reference data service',{q:6,a:3,b:-2,s:1},'Reference data is small, cheap and high-leverage.'),
+O('Hard-code mappings in each pipeline',{s:4,q:-4},'Copies of mappings drift apart.'),
+O('Ignore it; it\u2019s minor',{q:-3,t:-2},'Small inconsistencies multiply in aggregates.')]},
+{a:'bi',s:'The CEO wants a new dashboard by Monday.',o:[
+O('Build it straight from raw tables',{s:7,t:2,q:-4},'Speed without certified data risks credibility.',[28,'CEO quotes a wrong KPI at the town hall',{t:-8}]),
+O('Build on certified datasets and flag the gaps',{t:7,q:4,s:-2},'Transparency about gaps builds trust.'),
+O('Say it will take three months',{t:-7,s:-4},'Saying no without options loses the room.')]},
+{a:'bi',s:'There are 300 dashboards, and half are unused.',o:[
+O('Retire the unused ones, certify the top 30',{t:6,b:5,q:3},'Fewer, certified assets beat sprawl.'),
+O('Build a portal to host them all',{b:-6,s:-2},'A portal over clutter is still clutter.'),
+O('Keep adding dashboards on request',{s:3,t:-4,b:-3},'Unmanaged supply erodes trust in all of it.')]},
+{a:'meta',s:'Nobody can tell which table to use.',o:[
+O('Data catalog with owners and lineage',{t:7,a:5,c:3,b:-5},'Findability is the first step to reuse.'),
+O('A wiki page kept up by one engineer',{t:2,b:-1},'Single-person metadata dies with their attention.',[28,'Wiki goes stale; analysts use the wrong table',{q:-4,t:-3}]),
+O('Ask in the Slack channel',{s:1,t:-3},'Tribal knowledge does not scale.')]},
+{a:'meta',s:'An auditor asks where a regulatory figure comes from.',o:[
+O('Show automated column-level lineage',{c:9,t:4,b:-2},'Lineage turns audits from weeks into minutes.'),
+O('Reconstruct it by hand over two weeks',{c:2,s:-6,b:-3},'Manual lineage is costly and repeated every audit.'),
+O('Provide a best-guess diagram',{c:-6,t:-2},'Guesswork in front of an auditor is a finding.')]},
+{a:'dq',s:'Data quality issues arrive only by email.',o:[
+O('Quality rules, scorecards and an issue workflow',{q:9,t:5,b:-4,s:-1},'What is measured and owned gets fixed.'),
+O('Hire contractors to clean data once a year',{q:3,b:-7},'One-off cleansing decays within months.'),
+O('Let users fix it in their reports',{q:-4,s:2},'Local fixes create many versions of the truth.')]},
+{a:'dq',s:'30% of addresses are incomplete.',o:[
+O('Validate at capture in the app',{q:8,s:2,b:-3},'Prevention at entry is the cheapest quality control.'),
+O('Enrich with a third-party dataset',{q:5,b:-5,c:-2},'Enrichment helps but needs a lawful basis.'),
+O('Exclude bad rows from analysis',{q:-2,a:-3,s:2},'Dropping data biases models silently.')]},
+{a:'ai',s:'The business wants a GenAI assistant on internal data.',o:[
+O('Launch it to all staff next week',{a:7,s:6,c:-9,t:-2},'GenAI without permissions and evaluation is a liability.',[22,'Assistant invents a policy; HR escalates',{t:-8,c:-4}]),
+O('Pilot on curated, permissioned sources with evals',{a:8,t:5,c:3,b:-4,s:-2},'Governed data plus evaluation is how AI scales safely.'),
+O('Ban GenAI until a policy exists',{c:4,a:-7,t:-3},'Bans create shadow AI.',[25,'Shadow AI: staff paste data into public tools',{c:-7}])]},
+{a:'ai',s:'The churn model works, but nobody uses it.',o:[
+O('Embed scores in the CRM workflow, with owners',{a:7,t:6,b:-3},'Value comes from adoption, not accuracy.'),
+O('Push accuracy even higher',{a:2,b:-4,s:-2},'A better unused model is still unused.'),
+O('Present it at more meetings',{t:1,s:-1},'Awareness is not adoption.')]},
+{a:'ai',s:'Data scientists spend 70% of their time finding data.',o:[
+O('Feature store built on governed data products',{a:9,q:3,b:-6},'Reusable, governed features multiply AI output.'),
+O('Give them admin access to everything',{a:4,s:4,c:-9},'Speed through privilege is borrowed against risk.',[25,'Model trained on data it had no right to use',{c:-8,t:-4}]),
+O('Hire more data scientists',{b:-8,a:2},'More people on bad foundations multiplies waste.')]}
+];
+
+const STAGES=[['Data chaos',0,'#ff6f59'],['Reactive',35,'#f2b84b'],['Governed',47,'#e6f5c8'],['Insight-driven',58,'#7fe0c0'],['AI-native',70,'#ffd27a']];
+const stageOf=i=>{let s=STAGES[0];for(const x of STAGES)if(i>=x[1])s=x;return s};
+const index=k=>Object.keys(W).reduce((a,x)=>a+W[x]*k[x],0);
+const clamp=v=>Math.max(0,Math.min(100,v));
+const hcol=h=>h<35?'#ff6f59':h<60?'#f2b84b':'#57d9a3';
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+
+let S=null,role=null;
+let best=0;try{best=+localStorage.getItem('dgo-best')||0}catch(e){}
+
+/* ---------- lobby ---------- */
+$('roles').innerHTML=ROLES.map(r=>`<button data-r="${r.id}" aria-pressed="false"><i style="background:${r.look.suit};border-color:${r.look.tie}"></i><b>${r.pn}</b><span>${r.n}</span></button>`).join('');
+$('roles').addEventListener('click',e=>{const b=e.target.closest('button');if(b)selectRole(b.dataset.r)});
+$('start').onclick=()=>start();
+$('again').onclick=()=>start();
+$('change').onclick=()=>{$('end').classList.add('hide');$('lobby').classList.remove('hide');S=null;toLobby()};
+$('kp').innerHTML=K.map(([k,n])=>`<div class="k"><span>${n}</span><i><u id="b-${k}"></u></i><em id="v-${k}">0</em></div>`).join('');
+
+function start(){
+  S={k:{...START},shown:{...START},left:GAME,phase:'intro',pt:3,health:Object.fromEntries(AK.map(a=>[a,50])),flash:{},pending:[],log:[],
+     sec:0,q:0,queue:[],secStart:index(START),secDelta:[],cur:null,ct:0,incidents:0,timeouts:0,n:0,
+     rivals:[['Falcon Bank',44,.068],['Oasis Telecom',40,.08],['Nimbus Retail',46,.05],['Atlas Logistics',38,.09]].map(([n,v,r])=>({n,v,r})),rt:0};
+  $('lobby').classList.add('hide');$('end').classList.add('hide');
+  $('hud').classList.remove('hide');$('board').classList.remove('hide');
+  $('rv').open=innerWidth>=900;$('feed').innerHTML='';
+  doors.forEach(d=>d.set('#ff6f59'));
+  ST.forEach(s=>{s.done=false});
+  podium.visible=false;buildPlayer();placeAvatar(0);
+  cam.mode='intro';cam.t=0;cam.pos.set(0,6,40);
+  toast(`Welcome, ${role.pn}. Your first room is Foundations.`);
+}
+
+function secIntro(){
+  const sc=SECTIONS[S.sec];
+  S.queue=shuffle(sc.areas).map(a=>rnd(D.filter(d=>d.a===a)));
+  S.q=0;S.secStart=index(S.k);
+  $('sNum').textContent=`Room ${S.sec+1} of 3`;
+  $('sName').textContent=sc.n;$('sSub').textContent=sc.sub;
+  $('sChips').innerHTML=sc.areas.map(a=>`<span>${AREAS[a]}${role.areas.includes(a)?' ★':''}</span>`).join('');
+  $('sec').classList.remove('hide');$('secGo').focus({preventScroll:true});
+  S.phase='secIntro';S.pt=8;
+  cam.mode='overview';
+}
+$('secGo').onclick=()=>{if(S&&S.phase==='secIntro')beginSec()};
+function beginSec(){$('sec').classList.add('hide');next()}
+
+function next(){
+  if(S.left<=0)return finish();
+  if(S.q>=4)return secEnd();
+  const d=S.queue[S.q];
+  S.cur={d,opts:shuffle([0,1,2])};
+  const st=ST[AK.indexOf(d.a)];
+  S.phase='travel';
+  walkTo([st.spot],()=>showCard());
+  cam.mode='follow';cam.target=st;
+  S.flash[d.a]=1;
+}
+function showCard(){
+  if(S.phase!=='travel')return;
+  const {d,opts}=S.cur;
+  $('carea').textContent=`${AREAS[d.a]}${role.areas.includes(d.a)?' · your area':''} · ${S.n+1}/12`;
+  $('csit').textContent=d.s;
+  $('opts').innerHTML=opts.map((oi,n)=>`<button data-n="${n}"><kbd>${n+1}</kbd><span>${esc(d.o[oi].l)}</span></button>`).join('');
+  $('card').classList.remove('hide');
+  S.phase='decide';S.ct=DEC;
+  $('opts').querySelector('button')?.focus({preventScroll:true});
+}
+$('opts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(+b.dataset.n)});
+addEventListener('keydown',e=>{
+  if(!S)return;
+  if(S.phase==='decide'&&/^[123]$/.test(e.key))choose(+e.key-1);
+});
+
+function applyFx(fx,mult,area){
+  const before=index(S.k);let h=0;
+  for(const k in fx){let v=fx[k];if(v>0)v*=mult;S.k[k]=clamp(S.k[k]+v);if(k!=='b')h+=v}
+  S.health[area]=clamp(S.health[area]+h*1.4);S.flash[area]=1;
+  return index(S.k)-before;
+}
+const fxText=fx=>Object.entries(fx).map(([k,v])=>`${v>0?'+':'\u2212'}${Math.abs(Math.round(v))} ${K.find(x=>x[0]===k)[1]}`).join(' · ');
+
+function choose(n){
+  if(S.phase!=='decide')return;
+  const {d,opts}=S.cur,o=d.o[opts[n]];
+  let mult=role.areas.includes(d.a)?1.3:1;
+  if(S.k.b<=0&&(o.fx.b||0)<0){mult*=.5;toast('Budget exhausted: costly moves deliver half their benefit.',1)}
+  const dI=applyFx(o.fx,mult,d.a);
+  if(o.late)S.pending.push({at:GAME-S.left+o.late[0],m:o.late[1],fx:o.late[2],a:d.a});
+  S.log.push({a:d.a,s:d.s,c:o.l,w:o.why,d:dI,sec:S.sec});
+  toast(fxText(o.fx),dI<0);
+  endCard();
+}
+function timeout(){
+  const {d}=S.cur;
+  const dI=applyFx({t:-4,s:-3},1,d.a);S.timeouts++;
+  S.pending.push({at:GAME-S.left+22,m:'An issue you left open has escalated',fx:{c:-4,t:-3},a:d.a});
+  S.log.push({a:d.a,s:d.s,c:'No decision (timed out)',w:'Not deciding is a decision; issues escalate.',d:dI,sec:S.sec});
+  toast('Too slow: the issue is escalating.',1);
+  endCard();
+}
+function endCard(){
+  $('card').classList.add('hide');
+  ST[AK.indexOf(S.cur.d.a)].done=true;
+  S.q++;S.n++;S.phase='pause';S.pt=.9;
+  avatar.userData.cheer=1;
+}
+function secEnd(){
+  const dI=index(S.k)-S.secStart;S.secDelta[S.sec]=dI;
+  if(S.sec>=2)return finish();
+  doors[S.sec].set('#c6f36b');
+  toast(`${SECTIONS[S.sec].n} done: index ${dI>=0?'+':'\u2212'}${Math.abs(dI).toFixed(1)}. Head to ${SECTIONS[S.sec+1].n}.`,dI<0);
+  const cx=S.sec*24;
+  S.phase='walk';cam.mode='walk';
+  S.sec++;
+  walkTo([[cx+6,0,0],[cx+12,0,0],[cx+18,0,0],[cx+24,0,3]],()=>secIntro());
+}
+
+function toast(m,bad){
+  const el=document.createElement('div');if(bad)el.className='bad';el.textContent=m;
+  $('feed').prepend(el);while($('feed').children.length>3)$('feed').lastChild.remove();
+  setTimeout(()=>el.remove(),4500);
+}
+function rankOf(){const me=index(S.k);return 1+S.rivals.filter(r=>r.v>me).length}
+function renderRivals(){
+  const me=index(S.k);
+  const rows=[...S.rivals.map(r=>({n:r.n,v:r.v})),{n:'Your company',v:me,me:1}].sort((a,b)=>b.v-a.v);
+  $('rivals').innerHTML=rows.map((r,i)=>`<div class="r${r.me?' me':''}"><span>${i+1}. ${r.n}</span><span>${Math.round(r.v)}</span></div>`).join('');
+}
+
+function finish(){
+  if(S.phase==='end')return;
+  if(S.secDelta[S.sec]==null)S.secDelta[S.sec]=index(S.k)-S.secStart;
+  S.phase='end';$('card').classList.add('hide');$('sec').classList.add('hide');
+  cam.mode='wide';
+  const me=index(S.k),st=stageOf(me),rk=rankOf();
+  const isBest=me>best;if(isBest){best=me;try{localStorage.setItem('dgo-best',String(Math.round(me)))}catch(e){}}
+  $('hud').classList.add('hide');$('board').classList.add('hide');
+  $('eRole').textContent=`${role.n} · ${S.log.length} of 12 decisions${S.log.length<12?' (time ran out)':''}`;
+  $('eTitle').textContent=`You reached ${st[0]}`;$('eTitle').style.color=st[2];
+  const touched=S.log.map(l=>l.a),weak=touched.slice().sort((a,b)=>S.health[a]-S.health[b])[0];
+  $('eLead').textContent=(rk===1?'Rank 1 of 5. Balanced, owned and governed choices let you scale faster than your rivals.':`Rank ${rk} of 5. Your rivals scaled faster; check which shortcuts came back as incidents.`)+(weak?` Your weakest area was ${AREAS[weak]}.`:'');
+  const sum=[['Data-driven index',Math.round(me)],['Rank',rk+' / 5'],['Incidents from shortcuts',S.incidents],['Best on this device',Math.round(best)+(isBest?' (new)':'')]];
+  $('eSum').innerHTML=sum.map(([l,v])=>`<div><b>${v}</b>${l}</div>`).join('')+K.map(([k,n])=>`<div><b>${Math.round(S.k[k])}</b>${n}</div>`).join('');
+  $('eSec').innerHTML=SECTIONS.map((s,i)=>{const v=S.secDelta[i];return `<div class="sr"><span>${i+1} · ${s.n}</span><b style="color:${v==null?'var(--soft)':v>=0?'var(--ok)':'var(--bad)'}">${v==null?'not reached':(v>=0?'+':'\u2212')+Math.abs(v).toFixed(1)}</b></div>`}).join('');
+  $('eAreas').innerHTML=AK.slice().sort((a,b)=>S.health[b]-S.health[a]).map(a=>`<div class="ah"><span>${AREAS[a]}</span><i><u style="width:${S.health[a]}%;background:${hcol(S.health[a])}"></u></i><span>${Math.round(S.health[a])}</span></div>`).join('');
+  $('eLog').innerHTML=S.log.map(l=>`<div class="lg"><span class="d" style="color:${l.d>=0?'var(--ok)':'var(--bad)'}">${l.d>=0?'+':'\u2212'}${Math.abs(l.d).toFixed(1)}</span><div class="a">${SECTIONS[l.sec].n} · ${AREAS[l.a]}</div><div class="a">${esc(l.s)}</div><div class="c">${esc(l.c)}</div><div class="w">${esc(l.w)}</div></div>`).join('');
+  setTimeout(()=>{$('end').classList.remove('hide');$('end').scrollTop=0;showSave()},1200);
+}
+
+function tick(dt){
+  if(!S||S.phase==='end')return;
+  if(S.phase==='intro'){S.pt-=dt;if(S.pt<=0)secIntro();return}
+  S.left-=dt;
+  const el=GAME-S.left;
+  for(const r of S.rivals)r.v+=r.r*dt*(.6+Math.random()*.8);
+  for(let i=S.pending.length-1;i>=0;i--){const p=S.pending[i];if(el>=p.at){S.pending.splice(i,1);applyFx(p.fx,1,p.a);S.health[p.a]=clamp(S.health[p.a]-8);S.incidents++;toast('Incident: '+p.m,1)}}
+  if(S.phase==='secIntro'){S.pt-=dt;$('sAuto').textContent=`Starts in ${Math.ceil(Math.max(0,S.pt))}s`;if(S.pt<=0)beginSec()}
+  else if(S.phase==='decide'){S.ct-=dt;$('ctime').textContent=Math.ceil(Math.max(0,S.ct))+'s';$('cbar').style.width=(Math.max(0,S.ct)/DEC*100)+'%';if(S.ct<=0)timeout()}
+  else if(S.phase==='pause'){S.pt-=dt;if(S.pt<=0)next()}
+  if(S.left<=0)return finish();
+  for(const k in S.shown)S.shown[k]+=(S.k[k]-S.shown[k])*Math.min(1,dt*4);
+  for(const [k] of K){const v=S.shown[k];$('b-'+k).style.width=v+'%';$('b-'+k).style.background=hcol(v);$('v-'+k).textContent=Math.round(v)}
+  const me=index(S.shown),st=stageOf(me);
+  $('clock').textContent=fmt(Math.max(0,S.left));$('clock').style.color=S.left<45?'var(--bad)':'';
+  $('idx').textContent=Math.round(me);$('stage').textContent=st[0];$('stage').style.color=st[2];
+  $('prog').textContent=`Room ${S.sec+1}/3 · ${Math.min(12,S.n+(S.phase==='decide'?1:0))}/12`;
+  S.rt-=dt;if(S.rt<=0){S.rt=.5;renderRivals();$('rank').textContent='Rank '+rankOf()+' / 5';$('lsum').textContent='League table · rank '+rankOf()+' / 5'}
+}
+
+/* ---------- leaderboard and email ---------- */
+const CFG=window.DATA_OFFICE_CONFIG||{};
+const ONLINE=!!(CFG.supabaseUrl&&CFG.supabaseAnonKey);
+const sb=(path,opt={})=>fetch(CFG.supabaseUrl.replace(/\/$/,'')+path,{...opt,headers:{apikey:CFG.supabaseAnonKey,Authorization:'Bearer '+CFG.supabaseAnonKey,'Content-Type':'application/json',...(opt.headers||{})}});
+const LKEY='dgo-board';
+const localRows=()=>{try{return JSON.parse(localStorage.getItem(LKEY)||'[]')}catch(e){return[]}};
+let myId=null;
+async function fetchBoard(){
+  if(!ONLINE)return localRows().sort((a,b)=>b.score-a.score).slice(0,20);
+  const r=await sb('/rest/v1/scores?select=id,nickname,persona,role,score,stage&order=score.desc,created_at.asc&limit=20');
+  if(!r.ok)throw new Error('board');return r.json();
+}
+async function renderBoard(el,note){
+  note.textContent=ONLINE?'All players, best scores first.':'Scores are saved on this device only.';
+  el.textContent='Loading\u2026';
+  try{
+    const rows=await fetchBoard();
+    if(!rows.length){el.textContent='No scores yet. Be the first.';return}
+    el.innerHTML=rows.map((r,i)=>`<div class="lbr${r.id===myId?' me':''}"><span>${i+1}</span><span>${esc(r.nickname)}<small>${esc(r.persona)} \u00b7 ${esc(r.role)} \u00b7 ${esc(r.stage)}</small></span><b>${esc(Number(r.score).toFixed(1))}</b></div>`).join('');
+  }catch(e){el.textContent='The leaderboard could not be loaded. Try again later.'}
+}
+$('lbBtn').onclick=()=>{$('lobby').classList.add('hide');$('lbp').classList.remove('hide');renderBoard($('lbList'),$('lbpNote'))};
+$('lbClose').onclick=()=>{$('lbp').classList.add('hide');$('lobby').classList.remove('hide')};
+try{$('nick').value=localStorage.getItem('dgo-nick')||''}catch(e){}
+$('mail').addEventListener('input',()=>{if($('mail').value.trim())$('optin').checked=true});
+function msg(t,cls){$('smsg').textContent=t;$('smsg').className=cls||''}
+$('sf').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!S||S.saved)return;
+  const nick=$('nick').value.trim(),mail=$('mail').value.trim(),opt=$('optin').checked;
+  if(nick.length<2)return msg('Enter a display name of 2 to 24 characters.','err');
+  if(opt&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail))return msg('Enter a valid email, or untick the email box.','err');
+  if(mail&&!opt)return msg('Tick the box to receive your results, or clear the email field.','err');
+  const me=index(S.k);
+  const row={nickname:nick,persona:role.pn,role:role.n,score:Math.round(me*10)/10,stage:stageOf(me)[0],rank:rankOf(),decisions:S.log.length,incidents:S.incidents};
+  $('sbtn').disabled=true;msg('Saving\u2026');
+  try{localStorage.setItem('dgo-nick',nick)}catch(e){}
+  try{
+    if(ONLINE){
+      const r=await sb('/rest/v1/scores',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(row)});
+      if(!r.ok)throw new Error('save');
+      myId=(await r.json())[0].id;
+    }else{
+      myId='l'+Date.now();const rows=localRows();rows.push({id:myId,...row});try{localStorage.setItem(LKEY,JSON.stringify(rows.slice(-200)))}catch(e){}
+    }
+    S.saved=true;
+    let t='Score saved.';
+    if(opt){
+      if(!ONLINE)t+=' Email results need the online leaderboard, which isn\u2019t connected here.';
+      else{
+        const r=await sb('/functions/v1/send-results',{method:'POST',body:JSON.stringify({email:mail,scoreId:myId,decisions:S.log.map(l=>({c:l.c,w:l.w,a:AREAS[l.a]}))})});
+        t+=r.ok?` Your results are on their way to ${mail}.`:' Your score is saved, but the email could not be sent.';
+      }
+    }
+    msg(t,'ok');renderBoard($('lbEnd'),$('lbNote'));
+  }catch(err){msg('Your score could not be saved. Check your connection and try again.','err');$('sbtn').disabled=false}
+});
+function showSave(){myId=null;$('sbtn').disabled=false;msg('');$('mail').value='';$('optin').checked=false;renderBoard($('lbEnd'),$('lbNote'))}
+
+/* ---------- 3D world: Dubai at dusk, comic style ---------- */
+const canvas=$('c');
+const mobile=Math.min(innerWidth,innerHeight)<700;
+const R=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(mobile?1.5:2,devicePixelRatio));
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#f3ad80');scene.fog=new THREE.Fog('#e7a596',80,360);
+const camera=new THREE.PerspectiveCamera(50,1,.1,1400);
+
+const sky=new THREE.Mesh(new THREE.SphereGeometry(700,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+  uniforms:{a:{value:new THREE.Color('#4650b8')},b:{value:new THREE.Color('#b987cf')},c:{value:new THREE.Color('#f7b07c')}},
+  vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform vec3 a;uniform vec3 b;uniform vec3 c;varying vec3 v;void main(){float h=v.y;vec3 col=h>.12?mix(b,a,smoothstep(.12,.55,h)):mix(c,b,smoothstep(-.04,.12,h));gl_FragColor=vec4(col,1.);}'}));
+sky.renderOrder=-1;scene.add(sky);
+
+scene.add(new THREE.HemisphereLight('#c6cbff','#f3b07f',.6));
+const sun=new THREE.DirectionalLight('#ffd8ad',.6);
+sun.castShadow=true;sun.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);
+Object.assign(sun.shadow.camera,{left:-16,right:16,top:14,bottom:-14,near:1,far:60});sun.shadow.bias=-.0006;sun.shadow.radius=2;
+scene.add(sun);scene.add(sun.target);
+const rim=new THREE.DirectionalLight('#ff9d6e',.25);rim.position.set(10,14,-40);scene.add(rim);
+
+const gm=new THREE.DataTexture(new Uint8Array([105,105,105,255,180,180,180,255,255,255,255,255]),3,1,THREE.RGBAFormat);
+gm.minFilter=gm.magFilter=THREE.NearestFilter;gm.generateMipmaps=false;gm.needsUpdate=true;
+const toon=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:gm,...o});
+const OL=new THREE.MeshBasicMaterial({color:'#171a4d',side:THREE.BackSide});
+const v3=()=>new THREE.Vector3();
+function ol(m,t){const g=m.geometry;g.computeBoundingBox();const s=v3(),c=v3();g.boundingBox.getSize(s);g.boundingBox.getCenter(c);
+  const f=x=>x<1e-3?1:(x+2*t)/x;const h=new THREE.Mesh(g,OL);h.scale.set(f(s.x),f(s.y),f(s.z));h.position.set(c.x*(1-h.scale.x),c.y*(1-h.scale.y),c.z*(1-h.scale.z));m.add(h);return m}
+function olR(m,r,ht,t){const h=new THREE.Mesh(m.geometry,OL);h.scale.set((r+t)/r,(ht+2*t)/ht,(r+t)/r);m.add(h);return m}
+const extrude=t=>new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{t:{value:t}},vertexShader:'uniform float t;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*t,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(.09,.1,.3,1.);}'});
+function M(g,m,x,y,z,p,t=0,cast=true){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;if(t)ol(o,t);(p||scene).add(o);return o}
+const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+const rep=(t,x,y)=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(x,y);return t};
+
+const floorTex=rep(tex(512,512,(x,w,h)=>{x.fillStyle='#d6b47c';x.fillRect(0,0,w,h);for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=(i+j)%2?'#f3e6cd':'#ecdcbd';x.fillRect(i*128+2,j*128+2,124,124)}}),6,4.5);
+const facade=tex(64,256,(x,w,h)=>{x.fillStyle='#8fa4ec';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=8){x.fillStyle=i%16?'#c9d5ff':'#5f75cc';x.fillRect(i,0,2,h)}for(let j=0;j<h;j+=16){x.fillStyle='rgba(40,50,140,.35)';x.fillRect(0,j,w,2)}});
+const warmWin=tex(256,64,(x,w,h)=>{x.fillStyle='#2a3180';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=32){x.fillStyle=Math.random()<.25?'#6d84dc':Math.random()<.5?'#ffc56b':'#ffe0a3';x.fillRect(i+3,4,26,h-8)}});
+const blueWin=tex(128,128,(x,w,h)=>{x.fillStyle='#4757b4';x.fillRect(0,0,w,h);for(let j=6;j<h;j+=14)for(let i=6;i<w;i+=12){x.fillStyle=Math.random()<.15?'#ffcf86':'#7084d8';x.fillRect(i,j,7,8)}});
+const water=tex(256,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#f4aa86');g.addColorStop(.45,'#b88ad0');g.addColorStop(1,'#5565c8');x.fillStyle=g;x.fillRect(0,0,w,h);
+  for(let i=0;i<120;i++){x.fillStyle=`rgba(255,255,255,${.15+Math.random()*.3})`;x.fillRect(Math.random()*w,Math.random()*h,8+Math.random()*30,2)}});
+
+/* ground, pool, palms */
+const ground=M(new THREE.PlaneGeometry(1200,1200),toon('#e8caa2'),24,-.02,0,null,0,false);ground.rotation.x=-Math.PI/2;
+const pool=new THREE.Mesh(new THREE.PlaneGeometry(96,16),new THREE.MeshBasicMaterial({map:water}));pool.rotation.x=-Math.PI/2;pool.position.set(24,.04,-20);scene.add(pool);
+const Mstone=toon('#f2e3cc');
+M(B(97,.3,.8),Mstone,24,.15,-11.8,null,.05);M(B(97,.3,.8),Mstone,24,.15,-28.2,null,.05);M(B(.8,.3,16),Mstone,-24.2,.15,-20,null,.05);M(B(.8,.3,16),Mstone,72.2,.15,-20,null,.05);
+
+const Mtrunk=toon('#8c5a3a'),Mfrond=toon('#2e9a5c'),Mfrond2=toon('#237a49');
+const BGU=THREE.BufferGeometryUtils;
+function palm(x,z,s,lean){
+  const tmp=new THREE.Group(),tr=[],fr=[];let px=0,py=0;
+  for(let k=0;k<7;k++){const m=new THREE.Mesh(new THREE.CylinderGeometry(.15-.008*k,.19-.008*k,.92,8),Mtrunk);px+=lean*k*.03;m.position.set(px,py+.46,0);py+=.86;tmp.add(m);tr.push(m)}
+  for(let j=0;j<11;j++){const g=new THREE.BoxGeometry(.36,.05,2.7);g.translate(0,0,1.3);const m=new THREE.Mesh(g,j%2?Mfrond:Mfrond2);m.position.set(px,py,0);m.rotation.set(.3+(j%3)*.22,j/11*Math.PI*2,0,'YXZ');tmp.add(m);fr.push(m)}
+  const grp=new THREE.Group();grp.position.set(x,0,z);grp.scale.setScalar(s);scene.add(grp);
+  if(BGU&&BGU.mergeBufferGeometries){
+    tmp.updateMatrixWorld(true);
+    for(const [list,mat,t] of[[tr,Mtrunk,.05],[fr,Mfrond,.045]]){
+      const geo=BGU.mergeBufferGeometries(list.map(m=>m.geometry.clone().applyMatrix4(m.matrix)));
+      const m=new THREE.Mesh(geo,mat);m.castShadow=true;grp.add(m);grp.add(new THREE.Mesh(geo,extrude(t)));
+    }
+  }else{for(const m of[...tr,...fr]){ol(m,.04);grp.add(m)}}
+}
+function bush(x,z,s=1){for(let i=0;i<4;i++)M(new THREE.SphereGeometry((.55+Math.random()*.35)*s,10,8),toon(i%2?'#2f8a56':'#3ba366'),x+(i-1.5)*.7*s,.45*s,z+Math.sin(i*2)*.4,null,.05)}
+[[-18,-11],[-2,-11],[12,-11.2],[36,-11.2],[50,-11],[66,-11],[-12,-30],[8,-30.5],[40,-30.5],[62,-30],[-15,12.5],[12,12.8],[36,12.8],[60,12.5],[-26,2],[74,-2]]
+  .forEach(([x,z],i)=>palm(x,z,1.05+(i%4)*.18,(i%2?1:-1)*(.6+(i%3)*.3)));
+[[-8,-12.6],[20,-12.6],[44,-12.6],[6,12],[30,12.2],[54,12]].forEach(([x,z])=>bush(x,z));
+
+/* the spire, skyline, curved building, clouds, moon */
+{let y=0;const sx=24,sz=-125,r0=11;
+ for(let i=0;i<11;i++){const r=r0*(1-i*.08),h=10.5-i*.35;const m=M(new THREE.CylinderGeometry(r*.93,r,h,6),toon('#ffffff',{map:facade}),sx,y+h/2,sz,null,.35,false);m.rotation.y=i%2?0:Math.PI/6;y+=h}
+ M(new THREE.CylinderGeometry(.35,1.3,30,6),toon('#c9d5ff'),sx,y+15,sz,null,.2,false);}
+for(let i=0;i<30;i++){
+  const x=-140+i*10.5+Math.random()*6,z=-95-Math.random()*80;if(Math.abs(x-24)<20&&z>-150)continue;
+  const w=8+Math.random()*9,h=18+Math.random()*55,d=8+Math.random()*7;
+  const mat=Math.random()<.5?toon('#ffffff',{map:blueWin}):toon(i%3?'#3f4caa':'#5767c9');
+  M(B(w,h,d),mat,x,h/2,z,null,.3,false);
+  if(Math.random()<.45)M(B(w*.6,h*.25,d*.6),mat,x,h+h*.125,z,null,.3,false);
+}
+{const cx=72,cz=-50,ts=-1.25,tl=1.55,Mslab=toon('#f0e2cc'),Mwin=new THREE.MeshBasicMaterial({map:rep(warmWin,22,1),side:THREE.DoubleSide});
+ for(let f=0;f<7;f++){const y=f*3,r=24+(f%2?1.5:0);
+  const s=M(new THREE.CylinderGeometry(r+1.3,r+1.3,.55,72,1,false,ts,tl),Mslab,cx,y+.28,cz,null,0,false);olR(s,r+1.3,.55,.18);
+  if(f<6){const w=new THREE.Mesh(new THREE.CylinderGeometry(r,r,2.45,72,1,true,ts,tl),Mwin);w.position.set(cx,y+1.8,cz);scene.add(w)}}}
+function cloud(x,y,z,s){for(let i=0;i<6;i++)M(new THREE.SphereGeometry((3+Math.random()*2.5)*s,12,10),toon('#7e7fd8'),x+(i-2.5)*4*s,y+Math.sin(i*1.7)*2*s,z+Math.cos(i)*2*s,null,.4,false)}
+cloud(-70,22,-170,1.3);cloud(110,30,-200,1.1);cloud(-20,48,-230,.9);
+{const moon=new THREE.Mesh(new THREE.SphereGeometry(7,24,16),new THREE.MeshBasicMaterial({color:'#fffaf0',fog:false}));moon.position.set(-30,100,-340);scene.add(moon);
+ const mo=new THREE.Mesh(new THREE.SphereGeometry(7.8,24,16),new THREE.MeshBasicMaterial({color:'#171a4d',side:THREE.BackSide,fog:false}));moon.add(mo);
+ const sg=new THREE.BufferGeometry(),sp=[];for(let i=0;i<70;i++){const a=Math.random()*Math.PI*2,e=.45+Math.random()*.5;sp.push(Math.cos(a)*600*Math.cos(e),600*Math.sin(e),Math.sin(a)*600*Math.cos(e))}
+ sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:'#ffffff',size:2,sizeAttenuation:false,fog:false})));}
+
+/* people in suits */
+const SHOE=toon('#15161c'),SHIRT=toon('#f7f7f2'),DARK=new THREE.MeshBasicMaterial({color:'#15161c'});
+function suitPerson(L){
+  const g=new THREE.Group(),c=new THREE.Color(L.suit);
+  const suit=toon(L.suit),pants=toon(c.clone().multiplyScalar(.82)),lap=toon(c.clone().multiplyScalar(.65)),skin=toon(L.skin),hair=toon(L.hair||'#1b1411'),tie=toon(L.tie);
+  const legs=[],arms=[];
+  for(const s of[-1,1]){
+    const lp=new THREE.Group();lp.position.set(.11*s,.84,0);g.add(lp);
+    M(B(.17,.78,.2),pants,0,-.39,0,lp,.018);M(B(.18,.08,.3),SHOE,0,-.8,.04,lp,.015);legs.push(lp);
+    const ap=new THREE.Group();ap.position.set(.37*s,1.44,0);g.add(ap);
+    M(B(.15,.6,.17),suit,0,-.3,0,ap,.018);M(new THREE.SphereGeometry(.07,10,8),skin,0,-.65,0,ap,0,false);arms.push(ap);
+  }
+  M(B(.6,.68,.32),suit,0,1.16,0,g,.022);
+  M(B(.17,.38,.02),SHIRT,0,1.3,.165,g,0,false);M(B(.065,.32,.02),tie,0,1.25,.178,g,0,false);
+  for(const s of[-1,1]){const l=M(B(.09,.36,.02),lap,.1*s,1.3,.176,g,0,false);l.rotation.z=.32*s}
+  M(new THREE.CylinderGeometry(.075,.085,.14,10),skin,0,1.55,0,g,0,false);
+  const head=M(new THREE.SphereGeometry(.2,20,16),skin,0,1.78,0,g,.02);head.scale.set(1,1.12,1);
+  for(const s of[-1,1])M(new THREE.SphereGeometry(.022,8,6),DARK,.075*s,1.79,.19,g,0,false);
+  if(L.style==='hijab'){
+    const hm=toon(L.hijab);const h=M(new THREE.SphereGeometry(.235,22,16,Math.PI/2+.8,Math.PI*2-1.6),hm,0,1.79,0,g,.02);h.scale.set(1,1.1,1);
+    M(new THREE.CylinderGeometry(.21,.36,.42,22),hm,0,1.5,0,g,.02);
+  }else{
+    const cap=M(new THREE.SphereGeometry(.218,20,12,0,Math.PI*2,0,L.style==='short'?1.2:1.42),hair,0,1.8,-.01,g,.018);cap.rotation.x=-.3;cap.scale.set(1,1.12,1);
+    if(L.style==='bun')M(new THREE.SphereGeometry(.1,12,10),hair,0,1.9,-.19,g,.015);
+    if(L.style==='long')M(B(.4,.5,.1),hair,0,1.62,-.17,g,.018);
+    if(L.beard)M(B(.27,.13,.1),hair,0,1.63,.12,g,0,false);
+  }
+  if(L.glasses){for(const s of[-1,1])M(new THREE.TorusGeometry(.05,.012,6,16),DARK,.075*s,1.79,.205,g,0,false);M(B(.05,.012,.01),DARK,0,1.79,.205,g,0,false)}
+  g.userData={legs,arms};return g;
+}
+const NPC=[{suit:'#23285e',tie:'#c8402f',skin:'#c99a74',hair:'#20160f',style:'short'},{suit:'#5b5f6b',tie:'#2f9a8a',skin:'#e7c1a2',hair:'#6b4a2a',style:'long'},
+ {suit:'#1c1d24',tie:'#d9a441',skin:'#9c6b4b',hair:'#120c0a',style:'short',beard:1},{suit:'#7a6a58',tie:'#3a4aa8',skin:'#d6a882',style:'hijab',hijab:'#2f6f6a'},
+ {suit:'#34415f',tie:'#e07a5f',skin:'#b98762',hair:'#2a1b14',style:'bun',glasses:1},{suit:'#4b3b5c',tie:'#f2b84b',skin:'#eac7ab',hair:'#c48a4a',style:'long'}];
+
+/* office rooms inside the podium building */
+const Mwall=toon('#f3e6d1'),Mgold=toon('#d9a441'),Mnavy=toon('#252b73'),Mdesk=toon('#fbf6ee'),Mchair=toon('#2f3690'),Mpot=toon('#c97b4a'),Mleaf=toon('#2f9a5f');
+const Mfloor=toon('#ffffff',{map:floorTex});
+const Mglass=new THREE.MeshBasicMaterial({color:'#bcd0ff',transparent:true,opacity:.1,depthWrite:false});
+function signTex(t){return tex(1024,112,(x,w,h)=>{x.fillStyle='#252b73';x.fillRect(0,0,w,h);x.fillStyle='#ffd27a';x.font='700 66px "Inter Tight",Inter,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,w/2,h/2+3)})}
+function label(text){
+  const t=tex(512,96,(x)=>{x.fillStyle='rgba(37,43,115,.9)';x.beginPath();x.roundRect?x.roundRect(4,8,504,80,18):x.rect(4,8,504,80);x.fill();
+    x.fillStyle='#fff6e8';x.font='600 38px "Inter Tight",Inter,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,50)});
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false}));s.scale.set(3.6,.68,1);return s;
+}
+function plant(x,z){M(new THREE.CylinderGeometry(.35,.27,.6,14),Mpot,x,.3,z,null,.02);for(let i=0;i<5;i++){const l=M(new THREE.IcosahedronGeometry(.4,0),Mleaf,x+Math.cos(i*1.3)*.25,.9+i*.17,z+Math.sin(i*1.3)*.25,null,.02);l.scale.y=1.3}}
+
+const doors=[],ST=[];
+const SPOTS=[[-7,-4.2],[7,-4.2],[-7,4.2],[7,4.2]];
+SECTIONS.forEach((sc,i)=>{
+  const cx=i*24;
+  const fl=M(new THREE.PlaneGeometry(24,18),Mfloor,cx,.01,0,null,0,false);fl.rotation.x=-Math.PI/2;
+  M(new THREE.CylinderGeometry(3.4,3.4,.02,48),Mnavy,cx,.02,-.3,null,0,false);
+  const gr=new THREE.Mesh(new THREE.TorusGeometry(3.2,.05,6,64),Mgold);gr.rotation.x=Math.PI/2;gr.position.set(cx,.04,-.3);scene.add(gr);
+  M(B(24,.9,.3),Mwall,cx,.45,-9,null,.03);M(B(24,.7,.3),Mnavy,cx,3.95,-9,null,.03,false);
+  const gl=new THREE.Mesh(new THREE.PlaneGeometry(24,2.6),Mglass);gl.position.set(cx,2.2,-9);scene.add(gl);
+  for(let m=-12;m<=12;m+=4)M(B(.14,2.6,.16),Mgold,cx+m,2.2,-9,null,.02,false);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(6,.66),new THREE.MeshBasicMaterial({map:signTex(`${i+1} · ${sc.n}`)}));sign.position.set(cx,3.95,-8.84);scene.add(sign);
+  M(B(24,.8,.16),Mwall,cx,.4,9,null,.03);M(B(24,.06,.24),Mgold,cx,.83,9,null,0,false);
+  const pl=new THREE.PointLight('#ffe1b5',.2,24,2);pl.position.set(cx,4,1);scene.add(pl);
+  if(i===0)M(B(.3,4.3,18),Mwall,cx-12,2.15,0,null,.03);
+  if(i===2)M(B(.3,4.3,18),Mwall,cx+12,2.15,0,null,.03);
+  if(i<2){const x=cx+12;
+    M(B(.3,4.3,7.4),Mwall,x,2.15,-5.3,null,.03);M(B(.3,4.3,7.4),Mwall,x,2.15,5.3,null,.03);M(B(.3,.8,3.2),Mwall,x,3.9,0,null,.03);
+    const dm=new THREE.MeshBasicMaterial({color:'#ff6f59'});const db=new THREE.Mesh(B(.36,.12,3.2),dm);db.position.set(x,3.45,0);scene.add(db);
+    for(const z of[-1.6,1.6]){const p=new THREE.Mesh(B(.36,3.4,.1),dm);p.position.set(x,1.7,z);scene.add(p)}
+    doors.push(dm.color);}
+  [[-10.6,-7.8],[10.6,-7.8],[-10.6,7.6],[10.6,7.6]].forEach(([x,z])=>plant(cx+x,z));
+  sc.areas.forEach((a,j)=>{
+    const [sx,sz]=SPOTS[j];
+    const g=new THREE.Group();g.position.set(cx+sx,0,sz);g.lookAt(cx,0,-.3);scene.add(g);
+    M(B(2.8,.1,1.3),Mdesk,0,1,0,g,.03);
+    for(const x of[-1.3,1.3])M(B(.08,1,1.1),Mgold,x,.5,0,g,.015);
+    const scr=new THREE.MeshBasicMaterial({color:'#57d9a3'});
+    for(const x of[-.55,.55]){const mo=M(B(.95,.6,.05),Mnavy,x,1.5,-.35,g,.015);mo.rotation.x=-.08;
+      const sp=new THREE.Mesh(new THREE.PlaneGeometry(.86,.5),scr);sp.position.set(x,1.5,-.32);sp.rotation.x=-.08;g.add(sp);
+      M(B(.06,.3,.06),Mnavy,x,1.2,-.38,g)}
+    M(B(.6,.08,.6),Mchair,0,.6,-1.05,g,.015);M(B(.6,.7,.08),Mchair,0,1,-1.35,g,.015);M(new THREE.CylinderGeometry(.05,.05,.55,8),Mnavy,0,.3,-1.05,g);
+    const ringM=new THREE.MeshBasicMaterial({color:'#8a86c8',transparent:true,opacity:.85,side:THREE.DoubleSide});
+    const ring=new THREE.Mesh(new THREE.RingGeometry(2.1,2.3,56),ringM);ring.rotation.x=-Math.PI/2;ring.position.y=.03;g.add(ring);
+    const col=suitPerson(NPC[(i*4+j)%NPC.length]);col.position.set(1.95,0,-.2);col.rotation.y=-.5;g.add(col);
+    const lb=label(AREAS[a]);lb.position.set(0,2.8,0);g.add(lb);
+    const wp=v3();g.getWorldPosition(wp);const dir=new THREE.Vector3(cx,0,-.3).sub(wp).setY(0).normalize();
+    ST.push({a,g,scr,ringM,ring,col,pos:wp.clone(),spot:wp.clone().addScaledVector(dir,2.2).toArray(),done:false});
+  });
+});
+
+/* hologram: the company spire grows with maturity */
+const holo=new THREE.Group();scene.add(holo);
+M(new THREE.CylinderGeometry(1.5,1.7,.35,40),Mnavy,0,.18,0,holo,.03);
+const holoRingM=new THREE.MeshBasicMaterial({color:'#ffd27a'});
+const hr=new THREE.Mesh(new THREE.TorusGeometry(1.45,.05,8,64),holoRingM);hr.rotation.x=Math.PI/2;hr.position.y=.38;holo.add(hr);
+const orbit=new THREE.Mesh(new THREE.TorusGeometry(1.8,.025,6,80),holoRingM);holo.add(orbit);
+const tMat=new THREE.MeshStandardMaterial({color:'#1d2160',emissive:'#ff6f59',emissiveIntensity:.85,roughness:.3,transparent:true,opacity:.9});
+const needle=new THREE.Mesh(new THREE.ConeGeometry(.12,1.4,6),tMat);holo.add(needle);
+const floors=[];
+function addFloor(){const f=new THREE.Mesh(new THREE.CylinderGeometry(.75,.8,.34,6),tMat);f.position.y=.6+floors.length*.4;f.userData.w=1-floors.length*.04;f.scale.set(.01,1,.01);f.userData.s=0;f.rotation.y=floors.length%2?0:Math.PI/6;holo.add(f);floors.push(f)}
+
+/* lobby podium and the player persona */
+const PODIUM=new THREE.Vector3(0,0,5);
+const podium=new THREE.Group();podium.position.copy(PODIUM);scene.add(podium);
+M(new THREE.CylinderGeometry(1,1.1,.22,40),Mstone,0,.11,0,podium,.03);
+{const r=new THREE.Mesh(new THREE.TorusGeometry(1.02,.04,6,60),Mgold);r.rotation.x=Math.PI/2;r.position.y=.23;podium.add(r)}
+let avatar=null,marker=null,path=[],onArrive=null;
+function buildPlayer(){
+  if(avatar)scene.remove(avatar);
+  avatar=suitPerson(role.look);scene.add(avatar);
+  const halo=new THREE.Mesh(new THREE.RingGeometry(.45,.6,40),new THREE.MeshBasicMaterial({color:'#ffd27a',side:THREE.DoubleSide,transparent:true,opacity:.9}));halo.rotation.x=-Math.PI/2;halo.position.y=.03;avatar.add(halo);
+  marker=new THREE.Mesh(new THREE.ConeGeometry(.17,.34,4),new THREE.MeshBasicMaterial({color:'#ffd27a'}));marker.rotation.x=Math.PI;marker.position.y=2.35;avatar.add(marker);
+  path=[];onArrive=null;
+}
+function placeAvatar(r){avatar.position.set(r*24,0,6.5);avatar.rotation.y=Math.PI;path=[];onArrive=null}
+function walkTo(pts,cb){path=pts.map(p=>new THREE.Vector3(p[0],0,p[2]));onArrive=cb}
+function toLobby(){podium.visible=true;buildPlayer();avatar.position.copy(PODIUM).setY(.22);avatar.rotation.y=0;cam.mode='lobby';ST.forEach(s=>{s.done=false})}
+function selectRole(id){
+  role=ROLES.find(r=>r.id===id);
+  for(const x of $('roles').children)x.setAttribute('aria-pressed',x.dataset.r===id);
+  $('brief').innerHTML=`<h3>${role.pn}</h3><div class="who">${role.n}</div><p class="qt">\u201c${role.q}\u201d</p><div class="note">Good moves have 30% more impact in: ${role.areas.map(a=>AREAS[a]).join(', ')}</div><ul>${role.resp.map(r=>`<li>${r}</li>`).join('')}</ul>`;
+  toLobby();
+}
+
+const NP=mobile?60:100,pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(NP*3),pD=[];
+for(let i=0;i<NP;i++)pD.push({s:i%4,t:Math.random(),v:.15+Math.random()*.25});
+pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+scene.add(new THREE.Points(pGeo,new THREE.PointsMaterial({color:'#ffd27a',size:.16,transparent:true,opacity:.95})));
+
+let composer=null;
+if(false){
+  try{composer=new THREE.EffectComposer(R);composer.addPass(new THREE.RenderPass(scene,camera));
+    composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.4,.35,.9))}catch(e){composer=null}
+}
+
+const cam={mode:'lobby',t:0,pos:new THREE.Vector3(2,3,14),look:new THREE.Vector3(0,1,0),tp:v3(),tl:v3(),target:null};
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);if(composer)composer.setSize(w,h);camera.aspect=w/h;camera.fov=w<700?64:50;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+const col=new THREE.Color(),tmp=v3();
+const turn=(o,ry,k)=>{o.rotation.y+=((ry-o.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*k};
+let last=performance.now(),T=0;
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+  tick(dt);
+  const room=S?S.sec:0,rcx=room*24,narrow=innerWidth<700;
+  let moving=false;
+  if(avatar){
+    if(path.length){
+      const p=path[0];tmp.copy(p).sub(avatar.position).setY(0);const d=tmp.length(),sp=(S&&S.phase==='walk'?6.5:7)*dt;
+      if(d<=sp){avatar.position.copy(p);path.shift();if(!path.length&&onArrive){const cb=onArrive;onArrive=null;cb()}}
+      else{avatar.position.addScaledVector(tmp.normalize(),sp);moving=true;turn(avatar,Math.atan2(tmp.x,tmp.z),Math.min(1,dt*10))}
+    }else if(cam.mode==='lobby')avatar.rotation.y+=dt*.6;
+    else if(cam.target)turn(avatar,Math.atan2(cam.target.pos.x-avatar.position.x,cam.target.pos.z-avatar.position.z),Math.min(1,dt*6));
+    const sw=moving?Math.sin(T*11)*.55:Math.sin(T*1.5)*.04,U=avatar.userData;
+    U.legs[0].rotation.x=sw;U.legs[1].rotation.x=-sw;U.arms[0].rotation.x=-sw*.8;U.arms[1].rotation.x=sw*.8;
+    if(cam.mode!=='lobby')avatar.position.y=moving?Math.abs(Math.sin(T*11))*.05:0;
+    marker.position.y=2.35+Math.sin(T*3)*.08;marker.rotation.y+=dt*2;marker.visible=cam.mode!=='lobby';
+    if(U.cheer){U.cheer=Math.max(0,U.cheer-dt*2);avatar.position.y+=Math.sin(U.cheer*Math.PI)*.35}
+  }
+  const A=avatar?avatar.position:PODIUM;
+  if(cam.mode==='lobby'){
+    if(narrow){cam.tp.set(A.x,1.2,A.z+6.5);cam.tl.set(A.x,-.4,A.z)}
+    else{cam.tp.set(A.x-1.6,1.8,A.z+4.8);cam.tl.set(A.x-1.9,1.15,A.z)}
+  }
+  else if(cam.mode==='intro'){cam.t+=dt;if(cam.t>3)cam.mode='overview'}
+  if(cam.mode==='intro'||cam.mode==='overview'){cam.tp.set(rcx+Math.sin(T*.25)*2,narrow?14:10,narrow?21:16);cam.tl.set(rcx,narrow?.5:1.2,narrow?-3:-5)}
+  else if(cam.mode==='follow'&&cam.target){
+    const s=cam.target.pos;tmp.copy(A).sub(s).setY(0).normalize();
+    cam.tp.copy(A).addScaledVector(tmp,narrow?6.2:4.6).setY(narrow?6.4:4.3);
+    cam.tl.copy(s).lerp(A,.35).setY(narrow?.4:1.2);
+  }
+  else if(cam.mode==='walk'){cam.tp.set(A.x-3,6.5,A.z+10);cam.tl.set(A.x+4,1.5,A.z-6)}
+  else if(cam.mode==='wide'){cam.tp.set(24+Math.sin(T*.12)*8,narrow?30:20,narrow?52:40);cam.tl.set(24,narrow?2:8,-40)}
+  const k=1-Math.exp(-dt*(cam.mode==='intro'?1.3:cam.mode==='walk'?4:2.6));
+  cam.pos.lerp(cam.tp,k);cam.look.lerp(cam.tl,k);
+  camera.position.copy(cam.pos);camera.lookAt(cam.look);sky.position.copy(cam.pos);
+
+  sun.position.set(rcx-9,18,13);sun.target.position.set(rcx,0,0);
+  tmp.set(rcx,0,-.3);holo.position.lerp(tmp,Math.min(1,dt*1.5));
+  holo.rotation.y+=dt*.25;orbit.rotation.x=Math.PI/2+Math.sin(T*.8)*.4;orbit.rotation.y+=dt*.6;
+  ST.forEach((s,i)=>{
+    const h=S?S.health[s.a]:50,f=S?(S.flash[s.a]||0):0,cur=S&&S.cur&&S.cur.d.a===s.a&&S.phase!=='end';
+    col.set(cur?'#ffd27a':s.done?hcol(h):'#8a86c8');
+    s.ringM.color.copy(col);s.scr.color.copy(col).multiplyScalar(.8+f*.5+Math.sin(T*3+i)*.05);
+    const sc=1+f*.2+(cur?Math.sin(T*4)*.04:0);s.ring.scale.set(sc,sc,1);
+    s.col.userData.arms[1].rotation.x=Math.sin(T*1.3+i)*.15;
+    if(S&&S.flash[s.a])S.flash[s.a]=Math.max(0,S.flash[s.a]-dt*.6);
+  });
+  const me=S?index(S.shown):40,st=stageOf(me);
+  const want=Math.min(16,2+Math.floor(me/5.5));
+  while(floors.length<want)addFloor();
+  while(floors.length>want)holo.remove(floors.pop());
+  for(const f of floors){f.userData.s=Math.min(1,f.userData.s+dt*2);const e=f.userData.s*f.userData.w;f.scale.set(e,1,e)}
+  const top=.6+floors.length*.4;needle.position.y=top+.5;
+  tMat.emissive.set(st[2]);holoRingM.color.set(st[2]);
+  const base=ST.slice(room*4,room*4+4);
+  for(let i=0;i<NP;i++){
+    const d=pD[i];d.t+=d.v*dt;if(d.t>1)d.t=0;
+    const p=base[d.s].pos,u=d.t,hx=holo.position.x,hz=holo.position.z;
+    pPos[i*3]=p.x+(hx-p.x)*u;pPos[i*3+2]=p.z+(hz-p.z)*u;pPos[i*3+1]=1.5+(top-1.5)*u+Math.sin(u*Math.PI)*2;
+  }
+  pGeo.attributes.position.needsUpdate=true;
+  if(composer)composer.render(dt);else R.render(scene,camera);
+  requestAnimationFrame(loop);
+}
+selectRole('cdo');
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
