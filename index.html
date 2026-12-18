@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Data office: the data governance game</title>
-<meta name="claude:search" content="A five-minute 3D serious game about data governance, set in a comic-style Dubai office at dusk with palms, a reflecting pool and a spire skyline. Players pick a suited persona such as a Chief Data Officer or Data Steward, walk an avatar through three connected office rooms (foundations, platform, value lab) and make twelve decisions across the DAMA-DMBOK knowledge areas while a live board tracks quality, trust, compliance, speed, budget and AI readiness against rival companies. A debrief shows area health, results by room and the lesson behind each choice. Similar to a business simulation or tabletop governance workshop.">
+<meta name="claude:search" content="A five-minute 3D serious game about data governance, set in a comic-style Dubai office at dusk with palms, a reflecting pool and a spire skyline. Players pick a suited persona named after a classic poet, such as Omar Khayyam or Paul Verlaine, walk an avatar through three connected office rooms (foundations, platform, value lab) and make twelve decisions across the DAMA-DMBOK knowledge areas while a live board tracks quality, trust, compliance, speed, budget and AI readiness against rival companies. A debrief shows area health, results by room and the lesson behind each choice. Similar to a business simulation or tabletop governance workshop.">
 <meta name="description" content="Data office: a five-minute 3D serious game about data governance. Pick a persona, make 12 decisions across the DAMA-DMBOK areas, and climb the leaderboard.">
 <meta property="og:title" content="Data office: the data governance game">
 <meta property="og:description" content="Five minutes, three rooms, twelve decisions. Can you turn a data-chaotic company AI-native?">
@@ -138,7 +138,7 @@ kbd{font:600 12px Inter;background:#2a2f86;color:#ffd27a;border-radius:6px;paddi
 <div class="roles" id="roles"></div>
 <div id="brief"></div>
 <div class="btns" style="margin-top:0"><button class="go" id="start">Enter the office</button><button id="lbBtn">Leaderboard</button></div>
-<p class="note" style="margin-top:16px">Fictional personas, company and rivals. Scenarios are inspired by the DAMA-DMBOK knowledge areas. If you join the leaderboard, your display name and score are public; an email, if you give one, is only used to send your results.</p>
+<p class="note" style="margin-top:16px">Personas are named after classic poets, quoted from public-domain works; the company and rivals are fictional. Scenarios are inspired by the DAMA-DMBOK knowledge areas. If you join the leaderboard, your display name and score are public; an email, if you give one, is only used to send your results.</p>
 </div>
 </section>
 
@@ -232,11 +232,11 @@ const START={q:40,t:40,c:50,s:50,b:70,a:20};
 const GAME=300,DEC=20;
 
 const ROLES=[
-{id:'cdo',pn:'Layla Haddad',q:'Data is a business asset; I fund it like one.',look:{suit:'#2b2e3b',tie:'#d9a441',skin:'#c99a74',hair:'#2a1b14',style:'bun'},n:'Chief Data Officer',ic:'Strategy, funding, value',areas:['gov','bi','ai'],resp:['Set the data strategy and secure funding','Sponsor the governance operating model','Tie every data initiative to business value']},
-{id:'gl',pn:'Omar Khalil',q:'Clear rules, clear owners, no surprises for the regulator.',look:{suit:'#1f2a5c',tie:'#8e2b3a',skin:'#b98762',hair:'#1a1411',style:'short',beard:1},n:'Governance Lead',ic:'Policy, metadata, privacy',areas:['gov','meta','sec','doc'],resp:['Run the governance council and policies','Make data findable with catalog and lineage','Keep the company compliant with privacy rules']},
-{id:'arch',pn:'Priya Nair',q:'Design it once, design it to scale.',look:{suit:'#4a5677',tie:'#2fa39a',skin:'#9a6a4a',hair:'#120c0a',style:'long'},n:'Data Architect',ic:'Platform, models, flows',areas:['arch','model','integ','ops'],resp:['Own the target data architecture','Standardise models and integration patterns','Keep pipelines reliable and costs under control']},
-{id:'stew',pn:'Marc Dubois',q:'Fix it at the source, and name who owns it.',look:{suit:'#5a5f6b',tie:'#3f8f5a',skin:'#e9c3a5',hair:'#7a5232',style:'short',glasses:1},n:'Data Steward',ic:'Quality, master data',areas:['dq','mdm','meta','doc'],resp:['Define and enforce quality rules','Own critical master and reference data','Maintain business definitions in the glossary']},
-{id:'ail',pn:'Aisha Rahman',q:'A model nobody uses is a hobby. Ship value.',look:{suit:'#16171d',tie:'#8a63d2',skin:'#d2a27f',style:'hijab',hijab:'#4b3a78'},n:'AI & Analytics Lead',ic:'BI, models, adoption',areas:['ai','bi','dq','integ'],resp:['Deliver trusted dashboards and models','Scale AI safely on governed data','Drive adoption in business workflows']}];
+{id:'cdo',pn:'Al-Mutanabbi',q:"الخيل والليل والبيداء تعرفني · The horse, the night and the desert know me",src:'Al-Mutanabbi, 10th century',look:{suit:'#2b2e3b',tie:'#d9a441',skin:'#b98762',hair:'#1a1411',style:'short',beard:1},n:'Chief Data Officer',ic:'Strategy, funding, value',areas:['gov','bi','ai'],resp:['Set the data strategy and secure funding','Sponsor the governance operating model','Tie every data initiative to business value']},
+{id:'gl',pn:'Omar Khayyam',q:"The Moving Finger writes; and, having writ, moves on",src:'Rubáiyát, tr. Edward FitzGerald, 1859',look:{suit:'#1f2a5c',tie:'#8e2b3a',skin:'#c99a74',hair:'#6b6b6b',style:'short',beard:1},n:'Governance Lead',ic:'Policy, metadata, privacy',areas:['gov','meta','sec','doc'],resp:['Run the governance council and policies','Make data findable with catalog and lineage','Keep the company compliant with privacy rules']},
+{id:'arch',pn:'Paul Verlaine',q:"De la musique avant toute chose · Music before all else",src:'Art poétique, 1874',look:{suit:'#4a5677',tie:'#2fa39a',skin:'#e9c3a5',hair:'#3a2a1f',style:'short',beard:1,glasses:1},n:'Data Architect',ic:'Platform, models, flows',areas:['arch','model','integ','ops'],resp:['Own the target data architecture','Standardise models and integration patterns','Keep pipelines reliable and costs under control']},
+{id:'stew',pn:'Emily Dickinson',q:"I'm Nobody! Who are you?",src:'Emily Dickinson, c. 1861',look:{suit:'#5a5f6b',tie:'#3f8f5a',skin:'#f0d2bd',hair:'#5a3320',style:'bun'},n:'Data Steward',ic:'Quality, master data',areas:['dq','mdm','meta','doc'],resp:['Define and enforce quality rules','Own critical master and reference data','Maintain business definitions in the glossary']},
+{id:'ail',pn:'Elizabeth Barrett Browning',q:"How do I love thee? Let me count the ways.",src:'Sonnets from the Portuguese, 1850',look:{suit:'#16171d',tie:'#8a63d2',skin:'#eccbb3',hair:'#3a2216',style:'long'},n:'AI & Analytics Lead',ic:'BI, models, adoption',areas:['ai','bi','dq','integ'],resp:['Deliver trusted dashboards and models','Scale AI safely on governed data','Drive adoption in business workflows']}];
 
 const O=(l,fx,why,late)=>({l,fx,why,late});
 const D=[
@@ -792,7 +792,7 @@ function toLobby(){podium.visible=true;buildPlayer();avatar.position.copy(PODIUM
 function selectRole(id){
   role=ROLES.find(r=>r.id===id);
   for(const x of $('roles').children)x.setAttribute('aria-pressed',x.dataset.r===id);
-  $('brief').innerHTML=`<h3>${role.pn}</h3><div class="who">${role.n}</div><p class="qt">\u201c${role.q}\u201d</p><div class="note">Good moves have 30% more impact in: ${role.areas.map(a=>AREAS[a]).join(', ')}</div><ul>${role.resp.map(r=>`<li>${r}</li>`).join('')}</ul>`;
+  $('brief').innerHTML=`<h3>${role.pn}</h3><div class="who">${role.n}</div><p class="qt">\u201c${role.q}\u201d <span class="note">\u2014 ${role.src}</span></p><div class="note">Good moves have 30% more impact in: ${role.areas.map(a=>AREAS[a]).join(', ')}</div><ul>${role.resp.map(r=>`<li>${r}</li>`).join('')}</ul>`;
   toLobby();
 }
 
