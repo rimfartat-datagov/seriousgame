@@ -9,6 +9,7 @@ trust, compliance, speed, budget and AI readiness against rival companies, and a
 the lesson behind every choice.
 
 - `index.html` and `config.js` – the game (static, no build step)
+- `google-sheets/Code.gs` – Google Apps Script that stores scores in a Google Sheet and emails results
 - `supabase/schema.sql` – leaderboard and email opt-in tables, with row-level security
 - `supabase/functions/send-results` – edge function that emails a player their results (via Resend)
 - `.github/workflows/pages.yml` – deploys the game to GitHub Pages on every push to `main`
@@ -49,7 +50,17 @@ for result emails.
 
 The game works straight away. Until step 2 is done, the leaderboard is per device only.
 
-## 2. Turn on the shared leaderboard (Supabase, free tier)
+## 2. Turn on the shared leaderboard: Google Sheets (simplest)
+
+1. Create a Google Sheet, then **Extensions → Apps Script**. Replace the code with `google-sheets/Code.gs` and save.
+2. **Deploy → New deployment → Web app**. Execute as: **Me**. Who has access: **Anyone**. Authorise when asked.
+3. Copy the web app URL (ends in `/exec`) into `sheetsUrl` in `config.js`, then push.
+
+Scores land in the **Scores** tab. Opted-in emails land in the **Emails** tab, are never shown on the
+leaderboard, and players who opt in get their results from your Gmail (about 100 emails a day on a free account).
+The sheet itself stays private to you.
+
+## 2b. Or use Supabase (free tier)
 
 1. Create a project at supabase.com.
 2. In **SQL editor**, run `supabase/schema.sql`.
